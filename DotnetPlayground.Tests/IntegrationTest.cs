@@ -1061,7 +1061,7 @@ namespace Integration
 		{
 			// Arrange
 			// Act
-			using (HttpResponseMessage response = await _client.GetAsync($"{_client.BaseAddress}assets/Templates.home.html"))
+			using (HttpResponseMessage response = await _client.GetAsync($"{_client.BaseAddress}assets/Scripts.Bundle.js"))
 			{
 				// Assert
 				response.EnsureSuccessStatusCode();
