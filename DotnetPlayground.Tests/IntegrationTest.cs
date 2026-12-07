@@ -177,9 +177,9 @@ namespace Integration
 					ViolatedDirective = "img-src",
 					EffectiveDirective = "img-src",
 					OriginalPolicy = """
-				base-uri 'self'; report-uri /dotnet/CspPeport; default-src 'self'; 
+				base-uri 'self'; report-to /dotnet/CspPeport; default-src 'self'; 
 				manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content; 
-				script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://vjs.zencdn.net; 
+				script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; 
 				style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; 
 				img-src 'self' data: blob: https://i.ytimg.com; 
 				font-src 'self' data:; 
@@ -340,10 +340,11 @@ namespace Integration
 				var responseString = await response.Content.ReadAsStringAsync();
 				Assert.Contains(
 					"""
-						<button id="btninfo" class="btn btn-secondary" type="button">&#9432;&nbsp;<span data-i18n="virtScrol.rowInfo">Row info</span></button>
+						<button id="btninfo" class="btn btn-secondary me-2" type="button">&#9432; <span data-i18n="virtScrol.rowInfo">Row info</span></button>
 					""",
 					responseString);
-				Assert.Contains("data-page-list=\"[50,500,2000,10000]\"", responseString);
+				Assert.Contains("id=\"vsPageSize\"", responseString);
+				Assert.Contains("id=\"virtualGridWrap\"", responseString);
 			}
 		}
 
@@ -1060,7 +1061,7 @@ namespace Integration
 		{
 			// Arrange
 			// Act
-			using (HttpResponseMessage response = await _client.GetAsync($"{_client.BaseAddress}assets/Templates.home.html"))
+			using (HttpResponseMessage response = await _client.GetAsync($"{_client.BaseAddress}assets/Scripts.Bundle.js"))
 			{
 				// Assert
 				response.EnsureSuccessStatusCode();
@@ -1295,13 +1296,11 @@ namespace Integration
 		[InlineData("lib/bootstrap/css/bootstrap.min.css.map")]
 		[InlineData("lib/bootstrap/js/bootstrap.bundle.min.js")]
 		[InlineData("lib/bootstrap/js/bootstrap.bundle.min.js.map")]
-		[InlineData("lib/bootstrap-table/bootstrap-table.min.css")]
-		[InlineData("lib/bootstrap-table/bootstrap-table.min.js")]
 		[InlineData("lib/chance/chance.min.js")]
 		[InlineData("lib/chance/chance.min.js.map")]
 		[InlineData("lib/jquery/jquery.min.js")]
 		[InlineData("lib/jquery-validation/jquery.validate.min.js")]
-		[InlineData("lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js")]
+		[InlineData("lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.js")]
 		[InlineData("lib/blueimp-md5/md5.min.js")]
 		[InlineData("lib/blueimp-md5/md5.min.js.map")]
 		[InlineData("lib/qrcodejs/qrcode.min.js")]

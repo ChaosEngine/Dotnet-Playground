@@ -6,6 +6,62 @@
 var g_AppRootPath = location.pathname.match(/\/([^/]+)\//)[0], g_isDevelopment = location.host.match(/:\d+/) !== null,
 	g_gitBranch = "GIT_BRANCH", g_gitHash = "GIT_HASH", localize = null;
 
+(() => {
+	const system = 'system', theme = localStorage.getItem('bs-theme') || system;
+	if (theme !== system)
+		document.documentElement.setAttribute('data-bs-theme', theme);
+})();
+
+// 1. Initialize a Trusted Types policy once (e.g., at app startup)
+const g_ttPolicy = window.trustedTypes.createPolicy('default', {
+	createScriptURL: (url) => {
+		// Option A: Validate that the URL points to your expected SW file
+		const parsed = new URL(url, location.origin);
+		// const pathname = parsed.pathname;
+		if (parsed.origin === location.origin
+			// && (
+			// 	pathname.endsWith('sw.js') || pathname.endsWith('sw.min.js') ||
+			// 	pathname.endsWith('/js/workers/BruteForceWorker.js') || pathname.endsWith('/js/workers/BruteForceWorker.min.js') ||
+			// 	pathname.endsWith('/js/AIWorker.min.js')
+			// )
+		) {
+			return url;
+		}
+		//else...
+
+		console.log(`Trusted Types Violation: Unauthorized URL ${url}`);
+		return null;
+	},
+	createHTML: (input) => {
+		if (input === "") {
+			//ace editor seen empty content
+			console.log("Please refactor this code");
+			return "";
+		}
+		else if (input.startsWith('<script src=')) {
+			//example:
+			//<script src="/dotnet/lib/jquery/jquery.min.js" integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous"></script>
+			const srcUrl = input.match(/src="([^"]+)"/)?.[1];
+			const parsed = new URL(srcUrl, location.origin);
+			if (parsed.origin === location.origin) {
+				return input;// allow this specific fallback script
+			}
+		}
+		else if (input.startsWith('<link href=')) {
+			//example:
+			//<link href="/dotnet/lib/bootstrap/css/bootstrap.min.css" rel="stylesheet" integrity="sha256-2FMn2Zx6PuH5tdBQDRNwrOo60ts5wWPC9R8jK67b3t4=" crossorigin="anonymous" />
+			const hrefUrl = input.match(/href="([^"]+)"/)?.[1];
+			const parsed = new URL(hrefUrl, location.origin);
+			if (parsed.origin === location.origin) {
+				return input;// allow this specific fallback script
+			}
+		}
+		//else...
+
+		console.log(`Trusted Types Violation: bad HTML input ${input}`);
+		return null;
+	}
+});
 
 /**
  * SHA-256 hashing using Web Crypto API
@@ -37,14 +93,13 @@ async function clientValidate(button) {
 	const md5sum = md5(key);
 	const sha = await getSHA256(key);
 
-	td.eq(1).css({
-		"color": (md5sum === orig_md5 ? "green" : "red"),
+	const generateGreenOrRedCssBolded = (isOKCondition) => ({
+		"color": (isOKCondition ? "green" : "red"),
 		'font-weight': 'bold'
 	});
-	td.eq(2).css({
-		"color": (sha === orig_sha ? "green" : "red"),
-		'font-weight': 'bold'
-	});
+
+	td.eq(1).css(generateGreenOrRedCssBolded(md5sum === orig_md5));
+	td.eq(2).css(generateGreenOrRedCssBolded(sha === orig_sha));
 }
 
 /**
@@ -90,7 +145,7 @@ window.addEventListener('DOMContentLoaded', function () {
 			// $('head,body').localize();
 		}
 
-		function loadPathFunc([lng], [namespace]) {
+		function loadPath([lng], [namespace]) {
 			const loadFromCDN = localStorage.getItem('loadFromCDN') === 'true' && !isDev;
 			switch (namespace) {
 				case 'ib':
@@ -140,7 +195,7 @@ window.addEventListener('DOMContentLoaded', function () {
 						}]),
 						{
 							//i18nextHttpBackend opts
-							loadPath: loadPathFunc
+							loadPath
 						}
 					]
 				}
@@ -176,7 +231,7 @@ window.addEventListener('DOMContentLoaded', function () {
 /**
  * Global document ready function
  */
-$(function () {
+window.addEventListener('load', function () {
 
 	function ajaxLog(level, message, url, line, col, error) {
 		const logPath = g_AppRootPath + "Home/ClientsideLog";
@@ -230,70 +285,97 @@ $(function () {
 	/**
 	 * Registers service worker globally
 	 * @param {string} rootPath is a path of all pages after FQDN name (ex. https://foo-bar.com/rootPath) or '/' if no root path
-	 * @param {boolean} isDev indicates whether this is development (tru) or production (false) like environment
+	 * @param {boolean} isDev indicates whether this is development (true) or production (false) like environment
 	 */
 	function registerServiceWorker(rootPath, isDev) {
-		if ('serviceWorker' in navigator
-			//&& (navigator.serviceWorker.controller === null || navigator.serviceWorker.controller.state !== "activated")
-		) {
+		if ('serviceWorker' in navigator) {
 			const version = encodeURIComponent(g_gitBranch + '_' + g_gitHash);
-			const swUrl = `${rootPath}sw${(isDev ? '' : '.min')}.js?version=${version}`;
+			const rawSwUrl = `${rootPath}sw${(isDev ? '' : '.min')}.js?version=${version}`;
 
+			// 2. Convert the raw URL string into a TrustedScriptURL object
+			const trustedSwUrl = g_ttPolicy.createScriptURL(rawSwUrl);
+
+			// 3. Pass the TrustedScriptURL object to the sink
 			navigator.serviceWorker
-				.register(swUrl, { scope: rootPath })
-				.then(() => console.log("Service Worker Registered"));
+				.register(trustedSwUrl, { scope: rootPath })
+				.then(() => console.log("Service Worker Registered"))
+				.catch((err) => console.error("Service Worker Registration Failed:", err));
 
 			navigator.serviceWorker
 				.ready.then(() => console.log('Service Worker Ready'));
 		}
 	}
 
-	function registerMyAlert() {
-		$('<div>')
-			.addClass('modal fade')
-			.attr({
-				'id': 'divModal',
-				'tabindex': '-1',
-				'aria-labelledby': 'divModalLabel',
-				'aria-hidden': 'true'
-			})
-			.html(
-				'<div class="modal-dialog">' +
-					'<div class="modal-content">' +
-						'<div class="modal-header">' +
-							`<h5 class="modal-title text-break" id="divModalLabel">Modal title</h5>` +
-							'<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
-						'</div>' +
-						`<div class="modal-body text-break">Content</div>` +
-						'<div class="modal-footer">' +
-							'<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>' +
-						'</div>' +
-					'</div>' +
-				'</div>'
-			).appendTo('body');
+	function registerMyAlert(titleText = 'Modal title', bodyText = 'Content') {
+		const divTag = '<div>', buttonTag = '<button>';//tag names used for creating jQuery elements
+		const modalDialog = $(divTag, { class: 'modal-dialog' });
+		const modalContent = $(divTag, { class: 'modal-content' });
+
+		// Header
+		const header = $(divTag, { class: 'modal-header' })
+			.append($('<h5>', { class: 'modal-title text-break', id: 'divModalLabel', text: titleText }))
+			.append($(buttonTag, {
+				type: 'button',
+				class: 'btn-close',
+				'data-bs-dismiss': 'modal',
+				'aria-label': 'Close'
+			}));
+
+		// Body
+		const body = $(divTag, { class: 'modal-body text-break', text: bodyText });
+
+		// Footer
+		const footer = $(divTag, { class: 'modal-footer' })
+			.append($(buttonTag, {
+				type: 'button',
+				class: 'btn btn-primary',
+				'data-bs-dismiss': 'modal',
+				text: 'Close'
+			}));
+
+		// Assemble modal
+		modalContent.append(header, body, footer);
+		modalDialog.append(modalContent);
+
+		$(divTag, {
+			class: 'modal fade',
+			id: 'divModal',
+			tabindex: '-1',
+			'aria-labelledby': 'divModalLabel',
+			'aria-hidden': 'true'
+		})
+			.append(modalDialog) // .append() with jQuery elements doesn't trigger HTML sinks
+			.appendTo('body');
 	}
 
 	function registerThemeChangeHandler() {
+		//const tag names for theme handling
+		const system = 'system', data_Bs_Theme = 'data-bs-theme', bs_Theme = 'bs-theme', prefersColorSchemeDark = 'prefers-color-scheme: dark', prefersColorSchemeLight = 'prefers-color-scheme: light', html_tag_name = 'html';
+
 		//Taken from https://anduin.aiursoft.com/post/2020/3/27/bootstrap-dark-theme-minimum-style
 		const initDarkTheme = function () {
-			if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+			if (window.matchMedia(prefersColorSchemeDark).matches) {
 				// dark mode
-				$('html').attr("data-bs-theme", "dark");
+				$(html_tag_name).attr(data_Bs_Theme, "dark");
 			}
 		};
 		const initLightTheme = function () {
-			if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+			if (window.matchMedia(prefersColorSchemeLight).matches) {
 				// light mode
-				$('html').attr("data-bs-theme", "light");
+				$(html_tag_name).attr(data_Bs_Theme, "light");
 			}
 		};
 		initDarkTheme();
-		window.matchMedia('(prefers-color-scheme: dark)').addEventListener("change", initDarkTheme);
-		window.matchMedia('(prefers-color-scheme: light)').addEventListener("change", initLightTheme);
+		window.matchMedia(prefersColorSchemeDark).addEventListener("change", initDarkTheme);
+		window.matchMedia(prefersColorSchemeLight).addEventListener("change", initLightTheme);
 
 
-
-
+		const updateThemeElementAttributes = (jqElem, classes, curTheme) => {
+			jqElem.attr({
+				'class': classes.join(" "),
+				'data-i18n': `[title]nav.themeSwitcher.${curTheme};[aria-label]nav.themeSwitcher.${curTheme}`
+			});
+		};
 
 		$('#themeSwitcher').on('click', function () {
 			const classes = $(this).attr('class').split(' ');
@@ -309,32 +391,29 @@ $(function () {
 
 				default:
 				case 'dark':
-					cur_theme = 'system';
+					cur_theme = system;
 					break;
 			}
 			classes.push(cur_theme);
-			$(this).attr({
-				'class': classes.join(" "),
-				'data-i18n': `[title]nav.themeSwitcher.${cur_theme};[aria-label]nav.themeSwitcher.${cur_theme}`
-			});
+			updateThemeElementAttributes($(this), classes, cur_theme);
 			localize('#themeSwitcher');
 
 
-			if (cur_theme === 'system') {
-				$('html').removeAttr('data-bs-theme');
-				localStorage.removeItem('bs-theme');
+			if (cur_theme === system) {
+				$(html_tag_name).removeAttr(data_Bs_Theme);
+				localStorage.removeItem(bs_Theme);
 			}
 			else {
-				$('html').attr('data-bs-theme', cur_theme);
-				localStorage.setItem('bs-theme', cur_theme);
+				$(html_tag_name).attr(data_Bs_Theme, cur_theme);
+				localStorage.setItem(bs_Theme, cur_theme);
 			}
 		});
 
-		const cur_theme = localStorage.getItem('bs-theme') || 'system';
-		if (cur_theme === 'system')
-			$('html').removeAttr('data-bs-theme');
+		const cur_theme = localStorage.getItem(bs_Theme) || system;
+		if (cur_theme === system)
+			$(html_tag_name).removeAttr(data_Bs_Theme);
 		else
-			$('html').attr('data-bs-theme', cur_theme);
+			$(html_tag_name).attr(data_Bs_Theme, cur_theme);
 
 
 
@@ -342,15 +421,8 @@ $(function () {
 		const classes = btn.attr('class').split(' ');
 		classes.pop();
 		classes.push(cur_theme);
-		btn.attr({
-			'class': classes.join(" "),
-			'data-i18n': `[title]nav.themeSwitcher.${cur_theme};[aria-label]nav.themeSwitcher.${cur_theme}`
-		});
+		updateThemeElementAttributes(btn, classes, cur_theme);
 		// localize('#themeSwitcher');
-
-
-
-
 	}
 
 	function updateOnlineStatus() {
@@ -379,11 +451,11 @@ $(function () {
 		None: 6
 	};
 
-	var org_trace = console.trace;
-	var org_debug = console.debug;
-	var org_info = console.info;
-	var org_warn = console.warn;
-	var org_error = console.error;
+	const org_trace = console.trace;
+	const org_debug = console.debug;
+	const org_info = console.info;
+	const org_warn = console.warn;
+	const org_error = console.error;
 
 	console.trace = function (message) {
 		ajaxLog(logLevel.Trace, message);
@@ -425,10 +497,10 @@ $(function () {
 	//overriding window.alert with own implementation
 	window.alert = myAlert;
 
-	//if JQuery $ does not have parseJSON - add it. jquery.validate.unobtrusive depends on it.
-	if (typeof $.parseJSON !== "function") {
-		$.parseJSON = (data) => JSON.parse(data);
-	}
+	// //if JQuery $ does not have parseJSON - add it. jquery.validate.unobtrusive depends on it.
+	// if (typeof $.parseJSON !== "function") {
+	// 	$.parseJSON = (data) => JSON.parse(data);
+	// }
 });
 
 window.onerror = function (msg, url, line, col, error) {

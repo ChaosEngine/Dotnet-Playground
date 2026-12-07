@@ -3,16 +3,23 @@
 window.addEventListener('load', () => {
 
 	let globalData = null;
+	const dropZone = document.getElementById('dropZone');
+	const fileInput = document.getElementById('csvFile');
+	const delimiterInput = document.getElementById('delimiter');
+
+	delimiterInput?.addEventListener('focus', function () {
+		this.select();
+	});
 
 	/**
 	 * Convert CSV content to HTML table
 	 * @see https://stackoverflow.com/a/1293163/1248177
 	 * @see https://stackoverflow.com/a/1293163/1248177
 	 * @param {string} csvContent CSV content as a string
-	 * @param {string} delimiter Delimiter character
-	 * @returns {HTMLTableElement} HTML table element
+	 * @param {string} delimiterCharacter Delimiter character
+	 * @returns {{table: HTMLTableElement, rawData: string[][]}} HTML table element and raw data array
 	 */
-	const csvToTable = (csvContent, delimiter) => {
+	const csvToTable = (csvContent, delimiterCharacter) => {
 		// Remove \r and \n inside double-quoted values
 		const csvData = csvContent.replace(/"(.*?)"/gs, (match) => {
 			return match.replace(/[\r\n]/g, ''); // Removes only within quotes
@@ -31,7 +38,7 @@ window.addEventListener('load', () => {
 		for (const line of lines) {
 			if (line.length === 0 || line.startsWith('#')) continue; // Skip empty lines
 
-			const polished = line.split(new RegExp(`${delimiter}(?=(?:[^"]*"[^"]*")*[^"]*$)`)); // Handle delimiters inside quotes
+			const polished = line.split(new RegExp(`${RegExp.escape(delimiterCharacter)}(?=(?:[^"]*"[^"]*")*[^"]*$)`)); // Handle delimiters inside quotes
 			const values = polished.map(value => value.replace(/^"|"$/g, '').trim());
 
 			if (!section) {
@@ -84,26 +91,22 @@ window.addEventListener('load', () => {
 		reader.onload = function (e) {
 			const csv_file = e.target.result;
 
-			let delimiter = document.getElementById('delimiter').value;
-			if (delimiter === '' || delimiter.length === 0) {
+			//if delimiter is empty, try to detect it
+			//Count how many occurrences of "semicolon", "comma", "tab", "pipe", "colon" are in the file
+			//and sort those character by count by most common
+			const most_common_field_separator = [
+				[';', (csv_file.match(/;/g) || []).length],
+				[',', (csv_file.match(/,/g) || []).length],
+				['\t', (csv_file.match(/\t/g) || []).length],
+				['|', (csv_file.match(/\|/g) || []).length],
+				[':', (csv_file.match(/:/g) || []).length]
+			].sort(([, a_count], [, b_count]) => b_count - a_count);
+			const delimiterCharacter = most_common_field_separator[0][0];//get the most common delimiter character
 
-				//if delimiter is empty, try to detect it
-				//Count how many occurrences of "semicolon", "comma", "tab", "pipe", "colon" are in the file
-				//and sort those character by count by most common
-				const most_common_field_separator = [
-					[';', (csv_file.match(/;/g) || []).length],
-					[',', (csv_file.match(/,/g) || []).length],
-					['\t', (csv_file.match(/\t/g) || []).length],
-					['|', (csv_file.match(/\|/g) || []).length],
-					[':', (csv_file.match(/:/g) || []).length]
-				].sort(([, a_count], [, b_count]) => b_count - a_count);
-				delimiter = most_common_field_separator[0][0];//get the most common delimiter character
+			//set the delimiter in the input field
+			delimiterInput.value = delimiterCharacter;
 
-				//set the delimiter in the input field
-				document.getElementById('delimiter').value = delimiter;
-
-			}
-			const { table: table_element, rawData } = csvToTable(csv_file, delimiter);
+			const { table: table_element, rawData } = csvToTable(csv_file, delimiterCharacter);
 			globalData = rawData;
 			if (table_element) {
 				const tableContainer = document.getElementById('tableContainer');
@@ -119,57 +122,41 @@ window.addEventListener('load', () => {
 		reader.readAsText(file);
 	};
 
-	// Unhighlight the drop zone when a file is dragged out of it
-	const unhighlightDropZone = (event) => {
-		// document.getElementById('dropZone').classList.remove('drop-zone-highlight');
-		event.currentTarget.classList.remove('drop-zone-highlight');
+	const setDropZoneHighlight = (isHighlighted) => {
+		dropZone.classList.toggle('drop-zone-highlight', isHighlighted);
 	};
 
-	/**
-	 * Handle file input change event
-	 * @param {Event} event Event object
-	 */
-	document.getElementById('csvFile').addEventListener('change', (event) => {
-		const file = event.target.files[0];
+	const setFileInputDragState = (isDragging) => {
+		fileInput.style.pointerEvents = isDragging ? 'none' : 'auto';
+	};
 
-		if (file)
-			ProcessFile(file);
-	});
+	// Unhighlight the drop zone when a file is dragged out of it.
+	// Guard against nested children firing dragleave while the pointer is still within the zone,
+	// which causes the highlight to flicker while the user drags over the drop area.
+	const unhighlightDropZone = (event) => {
+		const relatedTarget = event.relatedTarget;
+		if (!relatedTarget || !dropZone.contains(relatedTarget)) {
+			setDropZoneHighlight(false);
+			setFileInputDragState(false);
+		}
+	};
 
-	/**
-	 * Add dragover and dragenter event listeners to the drop zone; same event handler, showing the drop zone highlight
-	 * @param {string} eventType Event type
-	 */
-	['dragover', 'dragenter'].forEach(eventType => {
-		document.getElementById('dropZone').addEventListener(eventType, (event) => {
-			event.preventDefault();
-			event.currentTarget.classList.add('drop-zone-highlight');
-		});
-	});
-
-	/**
-	 * Remove highlight when leaving the drop zone
-	 * @param {Event} event Event object
-	 */
-	document.getElementById('dropZone').addEventListener('dragleave', (event) => {
-		unhighlightDropZone(event); // Remove highlight when leaving the drop zone
-	});
-
-	/**
-	 * Handle file drop event
-	 * @param {Event} event Event object
-	 */
-	document.getElementById('dropZone').addEventListener('drop', (event) => {
+	const handleFileDrop = (event) => {
 		event.preventDefault();
-		unhighlightDropZone(event);
+		event.stopPropagation();
+		setDropZoneHighlight(false);
+		setFileInputDragState(false);
 
 		if (event.dataTransfer.files.length > 0) {
-			const fileInput = document.getElementById('csvFile');
-			fileInput.files = event.dataTransfer.files;
+			//get only 1st file
+			const dt = new DataTransfer();
+			dt.items.add(event.dataTransfer.files[0]);
 
-			fileInput.dispatchEvent(new Event('change')); // Trigger change event
+			fileInput.files = dt.files;
+			fileInput.dispatchEvent(new Event('change'));
 		}
-	});
+	};
+
 
 	/**
 	 * Submit the CSV data to the server
@@ -254,9 +241,71 @@ window.addEventListener('load', () => {
 			}, 0);
 		}, 0);
 
-
 		myAlert(i18next.t('importCsv.goodResult', { rowsCount: rawData.length, nonEmptyCellsCount: counter }), i18next.t('importCsv.success'));
 	}
+
+	document.addEventListener('dragenter', () => {
+		setFileInputDragState(true);
+	});
+	document.addEventListener('dragend', () => {
+		setFileInputDragState(false);
+	});
+	document.addEventListener('drop', () => {
+		setFileInputDragState(false);
+	});
+
+	/**
+	 * Handle file input change event
+	 * @param {Event} event Event object
+	 */
+	fileInput.addEventListener('change', (event) => {
+		const file = event.target.files[0];
+
+		if (file)
+			ProcessFile(file);
+	});
+
+	['dragover', 'dragenter'].forEach(eventType => {
+		fileInput.addEventListener(eventType, (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			setDropZoneHighlight(true);
+		});
+	});
+
+	fileInput.addEventListener('dragleave', (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		unhighlightDropZone(event);
+	});
+
+	fileInput.addEventListener('drop', handleFileDrop);
+
+	/**
+	 * Add dragover and dragenter event listeners to the drop zone; same event handler, showing the drop zone highlight
+	 * @param {string} eventType Event type
+	 */
+	['dragover', 'dragenter'].forEach(eventType => {
+		dropZone.addEventListener(eventType, (event) => {
+			event.preventDefault();
+			setFileInputDragState(true);
+			setDropZoneHighlight(true);
+		});
+	});
+
+	/**
+	 * Remove highlight when leaving the drop zone
+	 * @param {Event} event Event object
+	 */
+	dropZone.addEventListener('dragleave', (event) => {
+		unhighlightDropZone(event); // Remove highlight only when leaving the whole drop zone
+	});
+
+	/**
+	 * Handle file drop event
+	 * @param {Event} event Event object
+	 */
+	dropZone.addEventListener('drop', handleFileDrop);
 
 	document.getElementById('csvForm').addEventListener('submit', async (event) => {
 		event.preventDefault();

@@ -93,22 +93,32 @@ namespace DotnetPlayground.Services
 								tcs.TrySetCanceled((CancellationToken)token);
 							}, cancellation, false);
 
-							regs.change = change_token.RegisterChangeCallback(async state =>
+							regs.change = change_token.RegisterChangeCallback(state =>
 							{
-								counter++;
-								int? result;
-								int fail_count = _failRetryCount.GetValueOrDefault(1);
-								do
+								_ = Task.Run(async () =>
 								{
-									result = _onChangeFunction?.Invoke(counter, _directoryToWatch, _filterGlobb);
-									logger.LogInformation("'{filterGlobb}' changed {counter} of times, scheduled action with {result}", _filterGlobb,
-										counter, result.GetValueOrDefault(-1));
+									try
+									{
+										counter++;
+										int? result;
+										int fail_count = _failRetryCount.GetValueOrDefault(1);
+										do
+										{
+											result = _onChangeFunction?.Invoke(counter, _directoryToWatch, _filterGlobb);
+											logger.LogInformation("'{filterGlobb}' changed {counter} of times, scheduled action with {result}", _filterGlobb,
+												counter, result.GetValueOrDefault(-1));
 
-									await Task.Delay((_failRetryCount.GetValueOrDefault(1) - fail_count) << 9, cancellation);
-								}
-								while (--fail_count > 0 && result.GetValueOrDefault(-1) != 0);
+											await Task.Delay((_failRetryCount.GetValueOrDefault(1) - fail_count) << 9, cancellation);
+										}
+										while (--fail_count > 0 && result.GetValueOrDefault(-1) != 0);
 
-								((TaskCompletionSource<int>)state).TrySetResult(counter);
+										((TaskCompletionSource<int>)state).TrySetResult(counter);
+									}
+									catch (OperationCanceledException)
+									{
+										((TaskCompletionSource<int>)state).TrySetCanceled();
+									}
+								}, cancellation);
 							}, tcs);
 
 							var cntr = await tcs.Task.ConfigureAwait(false);

@@ -284,7 +284,7 @@ async function minifyJsFile(src, dest, toplevel = false) {
 			outfile: dest,
 			sourcemap: 'linked',
 			minify: true,
-			keepNames: !toplevel,
+			keepNames: toplevel,
 			legalComments: 'none',
 			sourcesContent: false,
 			write: false
@@ -433,7 +433,7 @@ async function inkballAIWorker(doPollyfill = false) {
 			format: 'esm',
 			// format: 'iife',
 			// target: ['chrome58', 'firefox57', 'safari11', 'edge16'],
-			outfile: path.resolve(paths.inkBallJsRelative, 'AIWorker.Bundle.js')
+			outfile: path.resolve(paths.inkBallJsRelative, 'AIWorker.min.js')
 		});
 	}
 
@@ -452,7 +452,7 @@ async function inkballAIWorker(doPollyfill = false) {
 			// target: "webworker",
 			output: {
 				path: path.resolve(paths.inkBallJsRelative),
-				filename: doPollyfill === true ? '[name].PolyfillBundle.js' : '[name].Bundle.js'
+				filename: doPollyfill === true ? '[name].PolyfillBundle.js' : '[name].min.js'
 			},
 			module: doPollyfill === true ? {
 				rules: [{
@@ -490,7 +490,7 @@ async function inkballAIWorker(doPollyfill = false) {
 			platform: 'browser',
 			format: 'esm',
 			//outdir: paths.inkBallJsRelative,
-			naming: "[dir]/[name].Bundle.[ext]"
+			naming: "[dir]/[name].min.[ext]"
 		});
 
 		if (result.success) {
@@ -526,8 +526,8 @@ async function minInkballJs() {
 	using _resource = new ExecutionTimePrinter();
 
 	await Promise.all([
-		minifyJsFile(paths.inkBallJsRelative + 'inkball.js', paths.inkBallJsRelative + 'inkball.min.js', true),
-		minifyJsFile(paths.inkBallJsRelative + 'shared.js', paths.inkBallJsRelative + 'shared.min.js', true)
+		minifyJsFile(paths.inkBallJsRelative + 'inkball.js', paths.inkBallJsRelative + 'inkball.min.js'),
+		minifyJsFile(paths.inkBallJsRelative + 'shared.js', paths.inkBallJsRelative + 'shared.min.js')
 	]);
 }
 
@@ -559,7 +559,6 @@ async function clean() {
 
 	await rimraf([
 		paths.inkBallJsRelative + '*.min.js',
-		paths.inkBallJsRelative + '*Bundle.js',
 		paths.inkBallJsRelative + '*.map',
 		paths.inkBallMinTranslation
 		,
@@ -705,9 +704,6 @@ async function postinstall() {
 		}
 	});
 
-	file_copy(`${nm}/bootstrap-table/dist/bootstrap-table.min.css`, `${dst}bootstrap-table/bootstrap-table.min.css`);
-	file_copy(`${nm}/bootstrap-table/dist/bootstrap-table.min.js`, `${dst}bootstrap-table/bootstrap-table.min.js`);
-
 	dir_copy(`${nm}/blueimp-md5/js`, `${dst}blueimp-md5`, async (src) => {
 		if ((await fs.lstat(src)).isDirectory() || src.includes(`md5.min.js`)) {
 			return true;
@@ -717,8 +713,19 @@ async function postinstall() {
 	});
 	file_copy(`${nm}/jquery/dist/jquery.min.js`, `${dst}jquery/jquery.min.js`);
 
-	file_copy(`${nm}/jquery-validation/dist/jquery.validate.min.js`, `${dst}jquery-validation/jquery.validate.min.js`);
-	file_copy(`${nm}/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js`, `${dst}jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js`);
+	// file_copy(`${nm}/jquery-validation/dist/jquery.validate.min.js`, `${dst}jquery-validation/jquery.validate.min.js`);
+	dir_copy(`${nm}/jquery-validation/dist`, `${dst}jquery-validation`, async (src) => {
+		if (((await fs.lstat(src)).isDirectory() || src.includes(`jquery.validate`))
+			&& !src.includes(`localization`)
+		) {
+			return true;
+		} else {
+			return false;
+		}
+	});
+	// file_copy(`${nm}/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js`, `${dst}jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js`);
+	file_copy(`${nm}/jquery-validation-unobtrusive/src/jquery.validate.unobtrusive.js`, `${dst}jquery-validation-unobtrusive/jquery.validate.unobtrusive.js`);
+
 	dir_copy(`${nm}/blueimp-gallery/img`, `${dst}blueimp-gallery/img`);
 	dir_copy(`${nm}/blueimp-gallery/css`, `${dst}blueimp-gallery/css`, async (src) => {
 		if ((await fs.lstat(src)).isDirectory() || src.includes(`blueimp-gallery.min.css`)) {
@@ -768,7 +775,7 @@ async function postinstall() {
 	file_copy(`${nm}/i18next-localstorage-backend/i18nextLocalStorageBackend.min.js`, `${dst}i18next-localstorage-backend/i18nextLocalStorageBackend.min.js`);
 	file_copy(`${nm}/i18next-chained-backend/i18nextChainedBackend.min.js`, `${dst}i18next-chained-backend/i18nextChainedBackend.min.js`);
 
-	file_copy(`${nm}/html2canvas/dist/html2canvas.min.js`, `${dst}html2canvas/html2canvas.min.js`);
+	// file_copy(`${nm}/html2canvas/dist/html2canvas.min.js`, `${dst}html2canvas/html2canvas.min.js`);
 
 	return Promise.all(copy_promises);
 }

@@ -6,11 +6,12 @@
 }
 <!DOCTYPE html>
 <html lang="en">
-<script type="text/javascript">
-	const theme = localStorage.getItem('bs-theme') || 'system';
-	if (theme !== 'system')
-		document.documentElement.setAttribute('data-bs-theme', theme);
-</script>
+<environment include="Development">
+	<script src="~/js/site.js" asp-append-version="true"></script>
+</environment>
+<environment exclude="Development">
+	<script src="~/js/site.min.js" asp-append-version="true"></script>
+</environment>
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
@@ -27,7 +28,7 @@
 	</environment>
 	<environment exclude="Development">
 		<meta name="theme-color" content="darkred" />
-		<link rel="stylesheet" href="https://unpkg.com/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha256-2FMn2Zx6PuH5tdBQDRNwrOo60ts5wWPC9R8jK67b3t4=" crossorigin="anonymous"
+		<link rel="stylesheet" href="https://unpkg.com/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha256-nKrJd6CvDCIpq9OX7uM0WJnEAg2ioaC3EcHMVD/jcZ0=" crossorigin="anonymous"
 			  asp-fallback-href="~/lib/bootstrap/css/bootstrap.min.css"
 			  asp-fallback-test-class="visually-hidden" asp-fallback-test-property="position" asp-fallback-test-value="absolute" />
 		<link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" />
@@ -167,28 +168,27 @@
 		<script src="~/lib/i18next-browser-languagedetector/i18nextBrowserLanguageDetector.min.js"></script>
 		<script src="~/lib/i18next-http-backend/i18nextHttpBackend.min.js"></script>
 		<script src="~/lib/loc-i18next/loc-i18next.min.js"></script>
-		<script src="~/js/site.js" asp-append-version="true"></script>
 		@*This is the fix, to enforce manual loading, but why? https://github.com/dotnet/aspnetcore/issues/39715 *@
 		@* <script src="/_framework/aspnetcore-browser-refresh.js"></script> *@
 	</environment>
 	<environment exclude="Development">
-		<script src="https://unpkg.com/jquery@4.0.0/dist/jquery.min.js" integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous"
+		<script src="https://cdn.jsdelivr.net/npm/jquery@4.1.0/dist/jquery.min.js" integrity="sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=" crossorigin="anonymous"
 			asp-fallback-src="~/lib/jquery/jquery.min.js"
-			asp-fallback-test="$">
+			asp-fallback-test="window.$">
 		</script>
-		<script src="https://unpkg.com/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha256-5P1JGBOIxI7FBAvT/mb1fCnI5n/NhQKzNUuW7Hq0fMc=" crossorigin="anonymous"
+		<script src="https://unpkg.com/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha256-StKtMKffH6CmFcTP6xrv++kgGajf8CYsmUZKy9Vtylw=" crossorigin="anonymous"
 			asp-fallback-src="~/lib/bootstrap/js/bootstrap.bundle.min.js"
 			asp-fallback-test="window.bootstrap">
 		</script>
-		<script src="https://unpkg.com/i18next@26.5.11/i18next.min.js" integrity="sha256-Ix5y1AtgIBwTSWRzCb85pbpStBSXgcw1Q5S3z9rGPMw=" crossorigin="anonymous" referrerpolicy="no-referrer"
+		<script src="https://unpkg.com/i18next@27.2.11/i18next.min.js" integrity="sha256-Pf1kLbJv/M4MyvxGNaXPkdg6LwSpn/tekhsamhoqOWc=" crossorigin="anonymous" referrerpolicy="no-referrer"
 			asp-fallback-src="~/lib/i18next/i18next.min.js"
 			asp-fallback-test="window.i18next">
 		</script>
-		<script src="https://unpkg.com/i18next-chained-backend@5.0.6/i18nextChainedBackend.min.js" integrity="sha256-iW2o/2DcUv50x2NuKlp0AKE/xS8ihL7Dn+QhPRZUjZM=" crossorigin="anonymous"
+		<script src="https://unpkg.com/i18next-chained-backend@5.1.1/i18nextChainedBackend.min.js" integrity="sha256-sAiko9Qho77mVv8s62unrjbpj95SJiABNugw5dDYlA0=" crossorigin="anonymous"
 			asp-fallback-src="~/lib/i18next-chained-backend/i18nextChainedBackend.min.js"
 			asp-fallback-test="window.i18nextChainedBackend"
 			></script>
-		<script src="https://unpkg.com/i18next-localstorage-backend@4.3.2/i18nextLocalStorageBackend.min.js" integrity="sha256-g+p+8uyPLlbMXkcUTHTroUeCCFMtQ8+64nnTMB+OMKU=" crossorigin="anonymous"
+		<script src="https://unpkg.com/i18next-localstorage-backend@4.3.3/i18nextLocalStorageBackend.min.js" integrity="sha256-JuFnKTc1MqEzu4Wt2aShqZxPCPK0WZR5vIY/ZDobtSM=" crossorigin="anonymous"
 			asp-fallback-src="~/lib/i18next-localstorage-backend/i18nextLocalStorageBackend.min.js"
 			asp-fallback-test="window.i18nextLocalStorageBackend">
 		</script>
@@ -196,15 +196,14 @@
 			asp-fallback-src="~/lib/loc-i18next/loc-i18next.min.js"
 			asp-fallback-test="window.locI18next">
 		</script>
-		<script src="https://unpkg.com/i18next-browser-languagedetector@8.2.3/i18nextBrowserLanguageDetector.min.js" integrity="sha256-ip8RvlszZgOScM7HdLeISRcYuBHD4gY3usTM/HP/NsM=" crossorigin="anonymous" referrerpolicy="no-referrer"
+		<script src="https://unpkg.com/i18next-browser-languagedetector@8.3.1/i18nextBrowserLanguageDetector.min.js" integrity="sha256-nJXstKg9tshvKWe15UUzNCb3ctI3y+MLhIcB7PxAIuk=" crossorigin="anonymous" referrerpolicy="no-referrer"
 			asp-fallback-src="~/lib/i18next-browser-languagedetector/i18nextBrowserLanguageDetector.min.js"
 			asp-fallback-test="window.i18nextBrowserLanguageDetector">
 		</script>
-		<script src="https://unpkg.com/i18next-http-backend@4.0.6/i18nextHttpBackend.min.js" integrity="sha256-js3qk2ZeZE1zWHl2e9sG74rKEW7HE2TIjOU1y/1JC9g=" crossorigin="anonymous" referrerpolicy="no-referrer"
+		<script src="https://unpkg.com/i18next-http-backend@4.1.2/i18nextHttpBackend.min.js" integrity="sha256-5q2PsK81S6x9KDqB97mxytQW/EG/cpc/3G3Znz3xJno=" crossorigin="anonymous" referrerpolicy="no-referrer"
 			asp-fallback-src="~/lib/i18next-http-backend/i18nextHttpBackend.min.js"
 			asp-fallback-test="window.i18nextHttpBackend">
 		</script>
-		<script src="~/js/site.min.js" asp-append-version="true"></script>
 	</environment>
 
 	@RenderSection("scripts", required: false)
