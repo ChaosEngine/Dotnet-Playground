@@ -1,7 +1,15 @@
 #!/bin/bash
 
-DOCKER=/usr/bin/docker
-#DOCKER=echo
+DOCKER=""
+
+if command -v docker >/dev/null 2>&1; then
+	DOCKER="$(command -v docker)"
+elif command -v wslc >/dev/null 2>&1; then
+	DOCKER="$(command -v wslc)"
+else
+	echo "Docker is required, but neither 'docker' nor 'wslc' was found." >&2
+	exit 1
+fi
 image=''
 dockerfile_name=''
 dockerfile_suffix=''
@@ -51,9 +59,9 @@ esac
 #echo "${dockerfile_name}${dockerfile_suffix} | chaosengine/dotnetplayground:${image}${dockerfile_suffix}_last"
 #exit 0
 
-$DOCKER tag "chaosengine/dotnetplayground:${image}${dockerfile_suffix}" "chaosengine/dotnetplayground:${image}${dockerfile_suffix}_last"
+"$DOCKER" tag "chaosengine/dotnetplayground:${image}${dockerfile_suffix}" "chaosengine/dotnetplayground:${image}${dockerfile_suffix}_last"
 
-DOCKER_BUILDKIT=1 $DOCKER build \
+DOCKER_BUILDKIT=1 "$DOCKER" build \
 	--build-arg SOURCE_BRANCH="$(git rev-parse --abbrev-ref HEAD)" \
 	--build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" \
 	--build-arg BASE_IMAGE_VARIANT="${base_image_variant}" \
