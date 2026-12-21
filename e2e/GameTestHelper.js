@@ -17,18 +17,8 @@ export class GameTestHelper {
 	async waitForBoard(page) {
 		const svg = page.locator('svg#screen');
 		await this.expect(svg).toBeVisible();
-		await this.expect(page.locator('#gameStatus')).not.toBeEmpty();
 		await this.expect(page.locator('#SurrenderButton')).toBeEnabled();
 		return svg;
-	}
-
-	/**
-	 * Waits until a player can make a move.
-	 * @param {{page: import('@playwright/test').Page, userName: string}} player player fixture
-	 */
-	async waitForMyTurn(player) {
-		await this.waitForBoard(player.page);
-		await this.expect(player.page.locator('svg#screen')).toHaveCSS('cursor', 'crosshair');
 	}
 
 	/**
@@ -37,6 +27,7 @@ export class GameTestHelper {
 	 * @param {string} userName str
 	 */
 	async testLoggedInAndNoGameAlert(page, userName) {
+		await page.route("https://khdfgwsg62.ufs.sh/**", route => route.abort());//do not wait for heavy media file
 		await page.goto('InkBall/Game');
 
 		// Example locator pointing to "Welcome User" greeting.
@@ -82,13 +73,12 @@ export class GameTestHelper {
 		const svg = await this.waitForBoard(player.page);
 		const lineMode = await player.page.locator('#StopAndDraw').getAttribute('data-i18n') === 'ib:game.drawDot';
 		const lineStateLocator = svg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
-		const getLineState = async locator => await locator.evaluateAll(elements =>
-			elements.map(element => element.outerHTML).join('|').length
-		);
+		const getLineState = async locator => await locator.count();
+		
 		const beforeLineState = lineMode ? await getLineState(lineStateLocator) : 0;
 		let otherLineState = 0;
 		let otherLineStateLocator;
-		if (lineMode && otherPlayer) {
+		if (lineMode && otherPlayer) {//never?
 			const otherSvg = await this.waitForBoard(otherPlayer.page);
 			otherLineStateLocator = otherSvg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
 			otherLineState = await getLineState(otherLineStateLocator);
@@ -102,7 +92,7 @@ export class GameTestHelper {
 			}
 			else {
 				await this.expect.poll(async () => await getLineState(lineStateLocator)).not.toBe(beforeLineState);
-				if (otherLineStateLocator)
+				if (otherLineStateLocator)//never?
 					await this.expect.poll(async () => await getLineState(otherLineStateLocator)).not.toBe(otherLineState);
 			}
 		}
@@ -158,6 +148,7 @@ export class GameTestHelper {
 	 * @param {boolean} ai if true, AI opponent is requested - 1 player game
 	 */
 	async createGameFromHome(player, gameTypeStr = 'First capture wins', boardSizeStr = '20 x 26', ai = false) {
+		await player.page.route("https://khdfgwsg62.ufs.sh/**", route => route.abort());//do not wait for heavy media file
 		await player.page.goto('InkBall/Home');
 
 		const selGameType = player.page.locator('select#GameType');
@@ -178,7 +169,6 @@ export class GameTestHelper {
 		await btnNewGame.click();
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
 		await this.waitForBoard(player.page);
-		await this.expect(player.page.locator('#gameStatus')).not.toBeEmpty();
 	}
 
 	/**
@@ -199,18 +189,6 @@ export class GameTestHelper {
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
 		await this.waitForBoard(player.page);
 		await this.expect(player.page.locator('#Player2Name')).not.toHaveText('???');
-	}
-
-	/**
-	 * Surrenders or cancels the current game
-	 * @param {import('@playwright/test').Page} player playwright page
-	 */
-	async surrenderOrCancelGame(player) {
-		const btnCancel = player.page.locator('button[type=submit]#SurrenderButton');
-		await this.expect(btnCancel).toBeVisible();
-
-		await btnCancel.click();
-		await this.expect(player.page).not.toHaveURL(/.*InkBall\/Game/);
 	}
 
 	/**

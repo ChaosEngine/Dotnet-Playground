@@ -59,18 +59,6 @@ test('P1 create game, P2 joins, P2 wins', async ({ Playwright1: p1, Playwright2:
 	await helper.chatPlayerToPlayer(p1, p2, 'hello man');
 	await helper.chatPlayerToPlayer(p2, p1, 'yo yo yo!');
 
-	//Ensure P1 sees P2 joined, then cancels started game
-	// await gameTestHelper.surrenderOrCancelGame(p1);
-
-
-	// await gameTestHelper.startDrawingLine(p1);
-	// await gameTestHelper.putPointForPlayer(p1, randX + 11, randY + 3);
-	// await gameTestHelper.putPointForPlayer(p1, randX + 12, randY + 4);
-	// await gameTestHelper.putPointForPlayer(p1, randX + 11, randY + 5);
-	// await gameTestHelper.putPointForPlayer(p1, randX + 10, randY + 4);
-	// await gameTestHelper.putPointForPlayer(p1, randX + 11, randY + 3);
-	// await gameTestHelper.verifyWin(p1, 'And the winner is... red.');
-	// await gameTestHelper.verifyWin(p2, 'And the winner is... red.');
 
 
 	await helper.startDrawingLine(p2);

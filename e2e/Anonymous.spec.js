@@ -32,6 +32,7 @@ test.describe.configure({ mode: 'parallel' });
 test.use({ storageState: './e2e/storageStates/Anonymous-storageState.json', ignoreHTTPSErrors: true });
 
 test('Home as Anonymous', async ({ page }) => {
+	await page.route("https://khdfgwsg62.ufs.sh/**", route => route.abort());//do not wait for heavy media file
 	await page.goto('InkBall/Home');
 
 	// Expect a title "to contain" a substring.
@@ -67,6 +68,7 @@ test('NotExisting page as Anonymous with redirect to LogIn', async ({ page }) =>
 test('Locale test - pl lang', async ({ browser }) => {
 	const page = await browser.newPage({ locale: 'pl' });
 
+	await page.route("https://khdfgwsg62.ufs.sh/**", route => route.abort());//do not wait for heavy media file
 	await page.goto('InkBall/Home');
 
 	const flag_img = page.locator('#langDropdown > button > img');
