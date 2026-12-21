@@ -59,7 +59,9 @@ export const test = base.extend(
 		 * @returns {Promise<void>}
 		 */
 		Playwright1: async ({ browser }, use) => {
-			await use(await PlaywrightUser.create(browser, use.locale, FixtureUsers[0].userName));
+			const user = await PlaywrightUser.create(browser, use.locale, FixtureUsers[0].userName);
+			await use(user);
+			await user.page.context().close();
 		},
 		/**
 		 * Fixture for Playwright2 user. Creates and logs in user to browser with possible previous browser storageState.
@@ -68,7 +70,9 @@ export const test = base.extend(
 		 * @returns {Promise<void>}
 		 */
 		Playwright2: async ({ browser }, use) => {
-			await use(await PlaywrightUser.create(browser, use.locale, FixtureUsers[1].userName));
+			const user = await PlaywrightUser.create(browser, use.locale, FixtureUsers[1].userName);
+			await use(user);
+			await user.page.context().close();
 		}
 	}
 

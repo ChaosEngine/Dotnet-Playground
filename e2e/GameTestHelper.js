@@ -10,6 +10,28 @@ export class GameTestHelper {
 	}
 
 	/**
+	 * Waits until the game board and status area are initialized.
+	 * @param {import('@playwright/test').Page} page playwright page
+	 * @returns {Promise<import('@playwright/test').Locator>} game board locator
+	 */
+	async waitForBoard(page) {
+		const svg = page.locator('svg#screen');
+		await this.expect(svg).toBeVisible();
+		await this.expect(page.locator('#gameStatus')).not.toBeEmpty();
+		await this.expect(page.locator('#SurrenderButton')).toBeEnabled();
+		return svg;
+	}
+
+	/**
+	 * Waits until a player can make a move.
+	 * @param {{page: import('@playwright/test').Page, userName: string}} player player fixture
+	 */
+	async waitForMyTurn(player) {
+		await this.waitForBoard(player.page);
+		await this.expect(player.page.locator('svg#screen')).toHaveCSS('cursor', 'crosshair');
+	}
+
+	/**
 	 * tests that user is logged in and "no active game" alert is visible
 	 * @param {import('@playwright/test').Page} page playwright page
 	 * @param {string} userName str
@@ -31,6 +53,7 @@ export class GameTestHelper {
 
 		const btnClose = divAlert.locator('button');
 		await btnClose.click();
+		await this.expect(divAlert).toBeHidden();
 
 		// await page.screenshot({ path: `./e2e/screenshot-${userName}.png` });
 	}
@@ -56,10 +79,43 @@ export class GameTestHelper {
 	};
 
 	putPointForPlayer = async (player, x, y, otherPlayer = undefined) => {
-		// await player.page.locator('svg#screen').dblclick({ position: { x: x * 16, y: y * 16 } });
-		await player.page.locator('svg#screen').click({ position: { x: x * 16, y: y * 16 }, delay: 300 });//two clicks make it somehow better?
-		if (otherPlayer)
-			await this.testPointExistenceForPlayer(otherPlayer, x, y);
+		const svg = await this.waitForBoard(player.page);
+		const lineMode = await player.page.locator('#StopAndDraw').getAttribute('data-i18n') === 'ib:game.drawDot';
+		const lineStateLocator = svg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
+		const getLineState = async locator => await locator.evaluateAll(elements =>
+			elements.map(element => element.outerHTML).join('|').length
+		);
+		const beforeLineState = lineMode ? await getLineState(lineStateLocator) : 0;
+		let otherLineState = 0;
+		let otherLineStateLocator;
+		if (lineMode && otherPlayer) {
+			const otherSvg = await this.waitForBoard(otherPlayer.page);
+			otherLineStateLocator = otherSvg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
+			otherLineState = await getLineState(otherLineStateLocator);
+		}
+
+		await svg.click({ position: { x: x * 16, y: y * 16 } });
+
+		if (lineMode) {
+			if (beforeLineState === 0) {
+				await this.expect(player.page.locator('#StopAndDraw')).toBeDisabled();
+			}
+			else {
+				await this.expect.poll(async () => await getLineState(lineStateLocator)).not.toBe(beforeLineState);
+				if (otherLineStateLocator)
+					await this.expect.poll(async () => await getLineState(otherLineStateLocator)).not.toBe(otherLineState);
+			}
+		}
+		else {
+			const point = svg.locator(`circle[cx="${x}"][cy="${y}"][data-status^="POINT_FREE_"]`);
+			await this.expect(point).toBeVisible();
+		}
+
+		if (otherPlayer) {
+			const otherSvg = await this.waitForBoard(otherPlayer.page);
+			if (!lineMode)
+				await this.expect(otherSvg.locator(`circle[cx="${x}"][cy="${y}"][data-status^="POINT_FREE_"]`)).toBeVisible();
+		}
 	};
 
 	/**
@@ -71,13 +127,11 @@ export class GameTestHelper {
 	svgClick = async (svgElement, x, y) => {
 		const beforePlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
 
-		await svgElement.click({ position: { x: x * 16, y: y * 16 }, delay: 200 });
-		// await svgElement.dblclick({ position: { x: x * 16, y: y * 16 }, delay: 100 });//two clicks make it somehow better?
-		// this.delay(200);
-		await svgElement.locator(`circle[cx="${x}"][cy="${y}"][data-status="POINT_FREE_RED"]`).waitFor();//wait for the point to be visible
+		await svgElement.click({ position: { x: x * 16, y: y * 16 } });
+		await this.expect(svgElement.locator(`circle[cx="${x}"][cy="${y}"][data-status^="POINT_"]`)).toBeVisible();
 
 		const afterPlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
-		this.expect(afterPlayerCircles).toBeGreaterThanOrEqual(beforePlayerCircles/* + 1 */);
+		this.expect(afterPlayerCircles).toBeGreaterThanOrEqual(beforePlayerCircles);
 	};
 
 
@@ -107,10 +161,10 @@ export class GameTestHelper {
 		await player.page.goto('InkBall/Home');
 
 		const selGameType = player.page.locator('select#GameType');
-		selGameType.selectOption({ label: gameTypeStr });
+		await selGameType.selectOption({ label: gameTypeStr });
 
 		const selBoardSize = player.page.locator('select#BoardSize');
-		selBoardSize.selectOption({ label: boardSizeStr });
+		await selBoardSize.selectOption({ label: boardSizeStr });
 
 		if (ai === true) {
 			const selectAI = player.page.locator('input#CpuOponent');
@@ -121,19 +175,10 @@ export class GameTestHelper {
 		const btnNewGame = player.page.locator('button[type=submit]', { hasText: 'New game' });
 		// await expect(btnNewGame).toBeVisible();
 
-		// Listen for 'connected' console message to ensure SignalR connection is established before proceeding
-		const consolePromise = player.page.waitForEvent('console', msg => msg.text().includes('connected;'));
-
 		await btnNewGame.click();
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
-
-		await consolePromise; // Wait for the console message indicating SignalR connection is established
-
-		// // Listen for WebSocket connection to ensure SignalR connection is established before proceeding
-		// const webSocketPromise = player.page.waitForEvent('websocket', ws => ws.url().includes('wss://localhost:4553/dotnet/gameHub'));
-		// const ws = await webSocketPromise;
-
-		await this.expect(player.page.locator('svg#screen')).toBeVisible();
+		await this.waitForBoard(player.page);
+		await this.expect(player.page.locator('#gameStatus')).not.toBeEmpty();
 	}
 
 	/**
@@ -147,17 +192,13 @@ export class GameTestHelper {
 		const btnJoin = await player.page.locator('td.gtd', { hasText: otherPlayerNameWithGameToJoin })
 			.locator('..')
 			.locator('button[type=submit]', { hasText: 'Join' });
-		// await expect(btnJoin).toBeVisible();
-
-		// Listen for 'connected' console message to ensure SignalR connection is established before proceeding
-		const consolePromise = player.page.waitForEvent('console', msg => msg.text().includes('connected;'));
+		await this.expect(btnJoin).toBeVisible();
+		await this.expect(btnJoin).toBeEnabled();
 
 		await btnJoin.click();
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
-
-		await consolePromise; // Wait for the console message indicating SignalR connection is established
-
-		await this.expect(player.page.locator('svg#screen')).toBeVisible();
+		await this.waitForBoard(player.page);
+		await this.expect(player.page.locator('#Player2Name')).not.toHaveText('???');
 	}
 
 	/**
@@ -169,6 +210,7 @@ export class GameTestHelper {
 		await this.expect(btnCancel).toBeVisible();
 
 		await btnCancel.click();
+		await this.expect(player.page).not.toHaveURL(/.*InkBall\/Game/);
 	}
 
 	/**
@@ -178,8 +220,11 @@ export class GameTestHelper {
 	async startDrawingLine(player) {
 		const btnStopAndDraw = player.page.locator('button[type=button]#StopAndDraw');
 		await this.expect(btnStopAndDraw).toBeVisible();
+		await this.expect(btnStopAndDraw).toBeEnabled();
 
 		await btnStopAndDraw.click();
+		await this.expect(btnStopAndDraw).toBeDisabled();
+		await this.expect(btnStopAndDraw).toHaveAttribute('data-i18n', 'ib:game.drawDot');
 	}
 
 	/**
@@ -191,9 +236,11 @@ export class GameTestHelper {
 		const legend1 = player.page.locator('div.modal-body', { hasText: message });
 		await this.expect(legend1).toBeVisible();
 
-		const btnModalClose1 = player.page.getByText('Close');
+		const modal = player.page.locator('#divModal');
+		const btnModalClose1 = modal.locator('button[data-bs-dismiss="modal"]', { hasText: 'Close' }).last();
 		await this.expect(btnModalClose1).toBeVisible();
-		await btnModalClose1.dblclick({ delay: 200 });
+		await btnModalClose1.click();
+		await this.expect(modal).toBeHidden();
 
 		await player.page.waitForLoadState(); // The promise resolves after 'load' event.
 		await this.expect(player.page).toHaveURL(/.*InkBall\/GamesList/);
@@ -206,8 +253,12 @@ export class GameTestHelper {
 	 * @param {string} message chat message
 	 */
 	async chatPlayerToPlayer(fromPlayer, toPlayer, message) {
-		await fromPlayer.page.locator('#messageInput').type(message);
-		await fromPlayer.page.locator('button#sendButton').click();
+		const input = fromPlayer.page.locator('#messageInput');
+		const sendButton = fromPlayer.page.locator('button#sendButton');
+		await this.expect(input).toBeEnabled();
+		await input.fill(message);
+		await this.expect(sendButton).toBeEnabled();
+		await sendButton.click();
 
 		const p2_liMessagesList = toPlayer.page.locator('#messagesList', { hasText: message });
 		await this.expect(p2_liMessagesList).toBeVisible();
