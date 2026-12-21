@@ -2,19 +2,21 @@
 @using DotnetPlayground.Helpers
 @using Microsoft.AspNetCore.Identity
 
-<cache vary-by-user="true">
-
 @inject UserManager<ApplicationUser> UserManager
 
 <li class="nav-item dropdown">
 	@if (User.Identity.IsAuthenticated)
 	{
-		var user = await UserManager.GetUserAsync(User);
-
+		<cache vary-by-user="true">
+		@{
+			var user = await UserManager.GetUserAsync(User);
+		}
 		<a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.loginPartial.hello">Hello</span>, @user.Name!</a>
+		</cache>
+
 		<div class="dropdown-menu">
 			<a class="dropdown-item" href="~/Identity/Account/Manage/Index" title="Manage" data-i18n="[title]nav.loginPartial.manage.title;nav.loginPartial.manage.manageProfile">Manage profile</a>
-			<form action="~/Identity/Account/Logout" method="post" id="logoutForm">
+			<form action="~/Identity/Account/Logout" method="post" asp-antiforgery="true" id="logoutForm">
 				<button type="submit" class="btn btn-link dropdown-item text-warning" data-i18n="nav.loginPartial.logout">Logout</button>
 			</form>
 		</div>
@@ -28,4 +30,3 @@
 		</div>
 	}
 </li>
-</cache>
