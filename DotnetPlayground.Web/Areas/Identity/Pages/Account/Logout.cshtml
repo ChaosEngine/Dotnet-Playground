@@ -18,7 +18,7 @@ else
 <header>
     <h1 data-i18n="logout.title">Log out</h1>
 
-    <form action="~/Identity/Account/Logout" method="post">
+    <form action="~/Identity/Account/Logout" method="post" asp-antiforgery="true">
         <p>
             <span data-i18n="logout.canLogoutHere">You can log out here</span>
             <button type="submit" class="btn btn-primary" data-i18n="logout.logoutButton">Logout</button>

@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-/* global JQuery, myAlert, i18next, clientValidateAll, clientValidate */
+/* global myAlert, i18next, clientValidateAll, clientValidate */
 
 window.addEventListener('load', function () {
 	/**
@@ -151,7 +151,7 @@ window.addEventListener('load', function () {
 		/**
 		 * Creates a table cell with safe text insertion.
 		 * @param {string|number|null|undefined} text The content to set on the cell.
-		 * @returns {JQuery<HTMLElement>} The created table cell.
+		 * @returns {$<HTMLElement>} The created table cell.
 		 */
 		function createCell(text) {
 			return $('<td></td>').text(text);
@@ -159,7 +159,7 @@ window.addEventListener('load', function () {
 
 		/**
 		 * Creates the validate action button for a row.
-		 * @returns {JQuery<HTMLElement>} The generated button element.
+		 * @returns {$<HTMLElement>} The generated button element.
 		 */
 		function createValidateButton() {
 			const validateTxt = 'Validate';
@@ -177,7 +177,7 @@ window.addEventListener('load', function () {
 
 		/**
 		 * Creates an empty data row which is later populated.
-		 * @returns {JQuery<HTMLElement>} The created row element.
+		 * @returns {$<HTMLElement>} The created row element.
 		 */
 		function createDataRow() {
 			const $tr = $('<tr></tr>').addClass('vs-data-row');
@@ -198,7 +198,7 @@ window.addEventListener('load', function () {
 
 		/**
 		 * Populates a row element from the server payload.
-		 * @param {JQuery<HTMLElement>} $row The row element to update.
+		 * @param {$<HTMLElement>} $row The row element to update.
 		 * @param {object} row The data object for the row.
 		 * @param {number} rowIndex The index of the row within the current result set.
 		 */
@@ -218,7 +218,7 @@ window.addEventListener('load', function () {
 
 		/**
 		 * Sets the height of a spacer node used by virtualization.
-		 * @param {JQuery<HTMLElement>} $spacer The spacer element to resize.
+		 * @param {$<HTMLElement>} $spacer The spacer element to resize.
 		 * @param {number} heightPx The new height in pixels.
 		 */
 		function setSpacerHeight($spacer, heightPx) {

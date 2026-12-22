@@ -46,6 +46,7 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 using DotnetPlayground.Web.Helpers;
 using System.Text.Json;
 using Microsoft.AspNetCore.StaticFiles;
+using MessagePack.SignalR;
 
 
 
@@ -449,11 +450,10 @@ namespace DotnetPlayground
             })
             .AddMessagePackProtocol(options =>
             {
-                //options.SerializerOptions.WithResolver(MessagePack.Resolvers.StandardResolver.Instance);
-                options.SerializerOptions = MessagePackSerializerOptions
-                    .Standard
-                    .WithResolver(MessagePack.Resolvers.StandardResolver.Instance)
-                    .WithSecurity(MessagePackSecurity.UntrustedData);
+                options.SerializerOptions = MessagePackSerializerOptions.Default
+                    // .WithResolver(MessagePack.Resolvers.StandardResolver.Instance)
+                    // .WithSecurity(MessagePackSecurity.UntrustedData)
+                    ;
             });
 
             services.AddRequestDecompression();

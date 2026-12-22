@@ -12,7 +12,8 @@ export default [
 			"**/*.min.js",
 			"**/*Bundle.js",
 			"**/dist",
-			"**/coverage"
+			"**/coverage",
+			"**/e2e/playwright-report"
 		]
 	},
 	// Extend recommended configurations
