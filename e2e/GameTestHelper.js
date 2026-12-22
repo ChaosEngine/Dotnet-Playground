@@ -74,27 +74,16 @@ export class GameTestHelper {
 		const lineMode = await player.page.locator('#StopAndDraw').getAttribute('data-i18n') === 'ib:game.drawDot';
 		const lineStateLocator = svg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
 		const getLineState = async locator => await locator.count();
-		
+
 		const beforeLineState = lineMode ? await getLineState(lineStateLocator) : 0;
-		let otherLineState = 0;
-		let otherLineStateLocator;
-		if (lineMode && otherPlayer) {//never?
-			const otherSvg = await this.waitForBoard(otherPlayer.page);
-			otherLineStateLocator = otherSvg.locator('polyline[data-id], circle[data-status="POINT_STARTING"], circle[data-status="POINT_IN_PATH"], circle[data-status^="POINT_OWNED_BY_"]');
-			otherLineState = await getLineState(otherLineStateLocator);
-		}
 
 		await svg.click({ position: { x: x * 16, y: y * 16 } });
 
 		if (lineMode) {
-			if (beforeLineState === 0) {
+			if (beforeLineState === 0)
 				await this.expect(player.page.locator('#StopAndDraw')).toBeDisabled();
-			}
-			else {
+			else
 				await this.expect.poll(async () => await getLineState(lineStateLocator)).not.toBe(beforeLineState);
-				if (otherLineStateLocator)//never?
-					await this.expect.poll(async () => await getLineState(otherLineStateLocator)).not.toBe(otherLineState);
-			}
 		}
 		else {
 			const point = svg.locator(`circle[cx="${x}"][cy="${y}"][data-status^="POINT_FREE_"]`);
@@ -123,7 +112,6 @@ export class GameTestHelper {
 		const afterPlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
 		this.expect(afterPlayerCircles).toBeGreaterThanOrEqual(beforePlayerCircles);
 	};
-
 
 	/**
 	 * tests that user is logged in and "no active game" alert is visible
