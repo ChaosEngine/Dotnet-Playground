@@ -88,24 +88,25 @@ test.describe('AI tests', () => {
 	test('Put 2x2 points and AI surrounds it', async ({ Playwright1: p1 }) => {
 
 		// ... interact as Playwright1 only ... create new AI game
-		await helper.createGameFromHome(p1, 'Advantage of 5 paths wins', '40 x 52', true);
+		await helper.createGameFromHome(p1, 'Advantage of 5 paths wins', '40 x 52', true/* AI */);
 
 		// await helper.delay(1 * 500);//wait for signalR to settle in (?)
-		const multiCpuLabel = p1.page.locator('text=Multi CPU Oponent UserPlayer');
+		const page = p1.page;
+		const multiCpuLabel = page.locator('text=Multi CPU Oponent UserPlayer');
 		await expect(multiCpuLabel).toBeVisible();
 		await expect(multiCpuLabel).toHaveCSS('color', 'rgb(0, 0, 255)');//blue color for AI opponent
 
 		//expect to have background file including 'FuturisticRobotProfile' name
-		await expect(p1.page.locator('div.container.inkgame')).toHaveCSS('background-image', /FuturisticRobotProfile/);
+		await expect(page.locator('div.container.inkgame')).toHaveCSS('background-image', /FuturisticRobotProfile/);
 
 		let randX = helper.getRandomInt(0, 6), randY = helper.getRandomInt(0, 8);
 
 
 
-		const svg = await p1.page.locator('svg#screen');
+		const svg = await page.locator('svg#screen');
 
 		//put 4x p1 points and let AI surround it 5 times and win
-		await helper.svgClick(svg, randX + 15, randY + 11);//1st point
+		await helper.svgClick(svg, randX + 15, randY + 11, page);//1st point
 		const firstOponentPoint = await svg.locator('circle[data-status="POINT_FREE_BLUE"]');//2nd point is AI
 
 		const cy = await firstOponentPoint.getAttribute('cy');
@@ -116,43 +117,43 @@ test.describe('AI tests', () => {
 		}
 
 
-		await helper.svgClick(svg, randX + 15, randY + 12);
-		await helper.svgClick(svg, randX + 16, randY + 12);
+		await helper.svgClick(svg, randX + 15, randY + 12, page);
+		await helper.svgClick(svg, randX + 16, randY + 12, page);
 
-		await helper.svgClick(svg, randX + 20, randY + 12);
-		await helper.svgClick(svg, randX + 21, randY + 12);
+		await helper.svgClick(svg, randX + 20, randY + 12, page);
+		await helper.svgClick(svg, randX + 21, randY + 12, page);
 
-		await helper.svgClick(svg, randX + 25, randY + 12);
-		await helper.svgClick(svg, randX + 26, randY + 12);
+		await helper.svgClick(svg, randX + 25, randY + 12, page);
+		await helper.svgClick(svg, randX + 26, randY + 12, page);
 
-		await helper.svgClick(svg, randX + 15, randY + 17);
-		await helper.svgClick(svg, randX + 16, randY + 17);
+		await helper.svgClick(svg, randX + 15, randY + 17, page);
+		await helper.svgClick(svg, randX + 16, randY + 17, page);
 
-		await helper.svgClick(svg, randX + 20, randY + 17);
-		await helper.svgClick(svg, randX + 21, randY + 17);
+		await helper.svgClick(svg, randX + 20, randY + 17, page);
+		await helper.svgClick(svg, randX + 21, randY + 17, page);
 
 		//put dummy 2 spread points just to trigger AI to do its work
 		for (let x = 0; x <= 38; x += 2) {
-			if (x > 20 && await p1.page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4).isVisible())
+			if (x > 20 && await page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4).isVisible())
 				break;
 
 			//check if point [x,randY + 0] is already taken, if not click it, otherwise click [x,randY + 4]
 			if (await svg.locator(`circle[cx="${x}"][cy="${randY + 0}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-				await helper.svgClick(svg, x, randY + 4);
+				await helper.svgClick(svg, x, randY + 4, page);
 			else
-				await helper.svgClick(svg, x, randY + 0);
+				await helper.svgClick(svg, x, randY + 0, page);
 
-			if (x > 21 && await p1.page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4).isVisible())
+			if (x > 21 && await page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4).isVisible())
 				break;
 
 			//check if point [x,randY + 2] is already taken, if not click it, otherwise click [x,randY + 6]
 			if (await svg.locator(`circle[cx="${x}"][cy="${randY + 2}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-				await helper.svgClick(svg, x, randY + 6);
+				await helper.svgClick(svg, x, randY + 6, page);
 			else
-				await helper.svgClick(svg, x, randY + 2);
+				await helper.svgClick(svg, x, randY + 2, page);
 		}
 
-		await expect(p1.page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4)).toBeVisible();
+		await expect(page.locator('polyline[data-id][stroke="var(--bluish)"]').nth(4)).toBeVisible();
 
 		await helper.verifyWin(p1, 'And the winner is... blue.');
 	});
@@ -161,10 +162,11 @@ test.describe('AI tests', () => {
 	test('Put C-like shape points and AI surrounds it', async ({ Playwright2: p2 }) => {
 
 		// ... interact as Playwright1 only ... create new AI game
-		await helper.createGameFromHome(p2, 'First capture wins', '40 x 52', true);
+		await helper.createGameFromHome(p2, 'First capture wins', '40 x 52', true/* AI */);
 
 		// await helper.delay(1 * 500);//wait for signalR to settle in (?)
-		const multiCpuLabel = p2.page.locator('text=Multi CPU Oponent UserPlayer');
+		const page = p2.page;
+		const multiCpuLabel = page.locator('text=Multi CPU Oponent UserPlayer');
 		await expect(multiCpuLabel).toBeVisible();
 		await expect(multiCpuLabel).toHaveCSS('color', 'rgb(0, 0, 255)');//blue color for AI opponent
 
@@ -172,9 +174,9 @@ test.describe('AI tests', () => {
 
 
 
-		const svg = await p2.page.locator('svg#screen');
+		const svg = await page.locator('svg#screen');
 
-		await helper.svgClick(svg, randX + 10, randY + 5);//1st point
+		await helper.svgClick(svg, randX + 10, randY + 5, page);//1st point
 		const firstOponentPoint = await svg.locator('circle[data-status="POINT_FREE_BLUE"]');//2nd point is AI
 
 		const cy = await firstOponentPoint.getAttribute('cy');
@@ -187,10 +189,10 @@ test.describe('AI tests', () => {
 
 		for (let x = 10; x >= 5; x--) {
 			if (await svg.locator(`circle[cx="${randX + x}"][cy="${randY + 5}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-				await helper.svgClick(svg, randX + x, randY + 5 + 1);
+				await helper.svgClick(svg, randX + x, randY + 5 + 1, page);
 			else
-				await helper.svgClick(svg, randX + x, randY + 5);
-			if (await p2.page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
+				await helper.svgClick(svg, randX + x, randY + 5, page);
+			if (await page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
 				alreadyWon = true;
 				break;
 			}
@@ -198,10 +200,10 @@ test.describe('AI tests', () => {
 		if (!alreadyWon) {
 			for (let y = 5; y <= 10; y++) {
 				if (await svg.locator(`circle[cx="${randX + 5}"][cy="${randY + y}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-					await helper.svgClick(svg, randX + 5 + 1, randY + y);
+					await helper.svgClick(svg, randX + 5 + 1, randY + y, page);
 				else
-					await helper.svgClick(svg, randX + 5, randY + y);
-				if (await p2.page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
+					await helper.svgClick(svg, randX + 5, randY + y, page);
+				if (await page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
 					alreadyWon = true;
 					break;
 				}
@@ -210,10 +212,10 @@ test.describe('AI tests', () => {
 		if (!alreadyWon) {
 			for (let x = 5; x <= 10; x++) {
 				if (await svg.locator(`circle[cx="${randX + x}"][cy="${randY + 10}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-					await helper.svgClick(svg, randX + x, randY + 10 - 1);
+					await helper.svgClick(svg, randX + x, randY + 10 - 1, page);
 				else
-					await helper.svgClick(svg, randX + x, randY + 10);
-				if (await p2.page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
+					await helper.svgClick(svg, randX + x, randY + 10, page);
+				if (await page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible()) {
 					alreadyWon = true;
 					break;
 				}
@@ -223,18 +225,18 @@ test.describe('AI tests', () => {
 		//put dummy 2 spread points just to trigger AI to do its work
 		if (!alreadyWon) {
 			for (let x = 2; x <= 38; x += 2) {
-				if (await p2.page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible())
+				if (await page.locator('polyline[data-id][stroke="var(--bluish)"]').isVisible())
 					break;
 
 				//check if point [x,randY + 1] is already taken, if not click it, otherwise click [x,randY + 3]
 				if (await svg.locator(`circle[cx="${x}"][cy="${randY + 1}"][data-status="POINT_FREE_BLUE"]`).isVisible())
-					await helper.svgClick(svg, x, randY + 3);
+					await helper.svgClick(svg, x, randY + 3, page);
 				else
-					await helper.svgClick(svg, x, randY + 1);
+					await helper.svgClick(svg, x, randY + 1, page);
 			}
 		}
 		// await helper.delay(1 * 500);//wait for signalR to settle in (?)
-		await expect(p2.page.locator('polyline[data-id][stroke="var(--bluish)"]')).toBeVisible();//expect 1 lines drawn by AI
+		await expect(page.locator('polyline[data-id][stroke="var(--bluish)"]')).toBeVisible();//expect 1 lines drawn by AI
 
 		const ownedCircles = await svg.locator(`circle[data-status="POINT_OWNED_BY_BLUE"]`).count();
 		expect(ownedCircles).toBeGreaterThanOrEqual(15);

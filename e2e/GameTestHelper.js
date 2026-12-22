@@ -102,15 +102,40 @@ export class GameTestHelper {
 	 * @param {import('@playwright/test').Locator} svgElement Playwright locator for svg element
 	 * @param {number} x X coordinate
 	 * @param {number} y Y coordinate
+	 * @param {import('@playwright/test').Page} [page] optional page for AI turn readiness
 	 */
-	svgClick = async (svgElement, x, y) => {
+	svgClick = async (svgElement, x, y, page = undefined) => {
 		const beforePlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
+		if (page) {
+			await this.expect(page.locator('#SurrenderButton')).toBeEnabled();
+		}
 
-		await svgElement.click({ position: { x: x * 16, y: y * 16 } });
+		await svgElement.evaluate((svg, point) => {
+			const rect = svg.getBoundingClientRect();
+			const viewBox = svg.viewBox.baseVal;
+			const clientX = rect.left + (point.x / viewBox.width) * rect.width;
+			const clientY = rect.top + (point.y / viewBox.height) * rect.height;
+
+			svg.dispatchEvent(new MouseEvent('mousedown', {
+				bubbles: true,
+				cancelable: true,
+				clientX,
+				clientY
+			}));
+			svg.dispatchEvent(new MouseEvent('mouseup', {
+				bubbles: true,
+				cancelable: true,
+				clientX,
+				clientY
+			}));
+		}, { x, y });
 		await this.expect(svgElement.locator(`circle[cx="${x}"][cy="${y}"][data-status^="POINT_"]`)).toBeVisible();
 
 		const afterPlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
 		this.expect(afterPlayerCircles).toBeGreaterThanOrEqual(beforePlayerCircles);
+		if (page) {
+			await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		}
 	};
 
 	/**
