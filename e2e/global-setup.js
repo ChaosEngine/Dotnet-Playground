@@ -5,7 +5,7 @@ import { FixtureUsers } from './TwoUsersFixtures';
 
 const STORAGE_STATE_MAX_AGE_MS = 10 * (24 * 60 * 60 * 1000);
 
-async function needsFreshStorageState(storageStateFile) {
+async function needsFreshStorageState(baserUrlOrigin, storageStateFile) {
 	try {
 		const fileStats = await fs.stat(storageStateFile);
 		const is_storage_cookie_too_old = Date.now() - fileStats.mtimeMs > STORAGE_STATE_MAX_AGE_MS;
@@ -13,6 +13,16 @@ async function needsFreshStorageState(storageStateFile) {
 			console.log("Storage cookie created more than 10 days");
 			return true;
 		}
+
+		//read storage state file and check if it contains origins.origin and compare this with baseURL
+		const storageStateContent = await fs.readFile(storageStateFile, { encoding: 'utf-8' });
+		const storageStateJson = JSON.parse(storageStateContent);
+		const originMatchesBaseUrl = storageStateJson.origins?.some(origin => origin.origin === baserUrlOrigin);
+		if (!originMatchesBaseUrl) {
+			console.log("Storage state origin does not match baseURL");
+			return true;
+		}
+
 		return false;
 	} catch (error) {
 		if (error.code === 'ENOENT')
@@ -41,13 +51,15 @@ async function signInUser(browser, storageStateFile, locale, user) {
 	await context.close();
 }
 
-setup('Setup storage states', async ({ browser, storageState, locale }) => {
+setup('Setup storage states', async ({ browser, baseURL, storageState, locale }) => {
 	await fs.mkdir(storageState, { recursive: true });//make sure storage state dir exists
+
+	const baserUrlOrigin = new URL(baseURL).origin;
 
 	for (const user of FixtureUsers) {
 		const storageStateFile = `${storageState}${user.userName}-storageState.json`;
 
-		if (await needsFreshStorageState(storageStateFile))
+		if (await needsFreshStorageState(baserUrlOrigin, storageStateFile))
 			await signInUser(browser, storageStateFile, locale, user);
 	}
 });

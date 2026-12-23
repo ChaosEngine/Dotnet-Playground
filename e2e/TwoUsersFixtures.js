@@ -80,8 +80,10 @@ export const test = base.extend(
 
 	// Object.fromEntries(
 	// 	Object.entries(FixtureUsers)
-	// 		.map(([_key, val]) => [val.userName, async ({ browser }, use) => {
-	// 			await use(await PlaywrightUser.create(browser, use.locale, val.userName));
+	// 		.map(([_key, val]) => [val.userName, async ({ browser, storageState, locale }, use) => {
+	// 			const user = await PlaywrightUser.create(browser, storageState, locale, val.userName);
+	// 			await use(user);
+	// 			await user.page.context().close();
 	// 		}])
 	// )
 );

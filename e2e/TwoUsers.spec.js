@@ -79,7 +79,6 @@ test('P1 create game, P2 joins, P2 wins', async ({ Playwright1: p1, Playwright2:
 
 	await helper.verifyWin(p1, 'And the winner is... blue.');
 	await helper.verifyWin(p2, 'And the winner is... blue.');
-
 });
 
 test.describe('AI tests', () => {
@@ -103,8 +102,7 @@ test.describe('AI tests', () => {
 
 
 
-		const svg = await page.locator('svg#screen');
-
+		const svg = await helper.waitForBoard(page);
 		//put 4x p1 points and let AI surround it 5 times and win
 		await helper.svgClick(svg, randX + 15, randY + 11, page);//1st point
 		const firstOponentPoint = await svg.locator('circle[data-status="POINT_FREE_BLUE"]');//2nd point is AI
@@ -174,7 +172,7 @@ test.describe('AI tests', () => {
 
 
 
-		const svg = await page.locator('svg#screen');
+		const svg = await helper.waitForBoard(page);
 
 		await helper.svgClick(svg, randX + 10, randY + 5, page);//1st point
 		const firstOponentPoint = await svg.locator('circle[data-status="POINT_FREE_BLUE"]');//2nd point is AI

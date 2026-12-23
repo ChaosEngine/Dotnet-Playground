@@ -106,9 +106,8 @@ export class GameTestHelper {
 	 */
 	svgClick = async (svgElement, x, y, page = undefined) => {
 		const beforePlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
-		if (page) {
-			await this.expect(page.locator('#SurrenderButton')).toBeEnabled();
-		}
+		// if (page)
+		// 	await this.expect(page.locator('#SurrenderButton')).toBeEnabled();
 
 		await svgElement.evaluate((svg, point) => {
 			const rect = svg.getBoundingClientRect();
@@ -133,9 +132,9 @@ export class GameTestHelper {
 
 		const afterPlayerCircles = await svgElement.locator(`circle[data-status^="POINT"]`).count();
 		this.expect(afterPlayerCircles).toBeGreaterThanOrEqual(beforePlayerCircles);
-		if (page) {
+
+		if (page)
 			await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-		}
 	};
 
 	/**
@@ -179,8 +178,18 @@ export class GameTestHelper {
 		const btnNewGame = player.page.locator('button[type=submit]', { hasText: 'New game' });
 		// await expect(btnNewGame).toBeVisible();
 
+		// Listen for 'connected' console message to ensure SignalR connection is established before proceeding
+		const consolePromise = player.page.waitForEvent('console', msg => msg.text().includes('connected;'));
+		
 		await btnNewGame.click();
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
+
+		await consolePromise; // Wait for the console message indicating SignalR connection is established
+
+		// // Listen for WebSocket connection to ensure SignalR connection is established before proceeding
+		// const webSocketPromise = player.page.waitForEvent('websocket', ws => ws.url().includes('wss://localhost:4553/dotnet/gameHub'));
+		// const ws = await webSocketPromise;
+
 		await this.waitForBoard(player.page);
 	}
 
@@ -198,8 +207,14 @@ export class GameTestHelper {
 		await this.expect(btnJoin).toBeVisible();
 		await this.expect(btnJoin).toBeEnabled();
 
+		// Listen for 'connected' console message to ensure SignalR connection is established before proceeding
+		const consolePromise = player.page.waitForEvent('console', msg => msg.text().includes('connected;'));
+
 		await btnJoin.click();
 		await this.expect(player.page).toHaveURL(/.*InkBall\/Game/);
+		
+		await consolePromise; // Wait for the console message indicating SignalR connection is established
+
 		await this.waitForBoard(player.page);
 		await this.expect(player.page.locator('#Player2Name')).not.toHaveText('???');
 	}

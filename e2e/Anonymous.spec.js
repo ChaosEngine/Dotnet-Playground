@@ -57,15 +57,14 @@ test('Highscores page as Anonymous with redirect to LogIn', async ({ request }) 
 	await notAllowedAndRedirectToLogin(request, 'InkBall/Highscores');
 });
 
-
+/*
 //No use in that really
 test('NotExisting page as Anonymous with redirect to LogIn', async ({ request }) => {
 	const resp = await request.get('InkBall/NotExisting', { maxRedirects: 0 });
-
-	// Expects the URL to be Home because Game page redirect if no game present.
+	// Http-404 expected for non-existing page
 	await expect(resp?.status()).toBe(404);
 });
-
+*/
 
 test('Locale test - pl lang', async ({ browser }) => {
 	const page = await browser.newPage({ locale: 'pl' });

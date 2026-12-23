@@ -58,7 +58,6 @@ test('ImportCsv - Upload and Count', async ({ page }) => {
 	//verify modal content
 	await modal.waitFor({ state: 'visible' });
 	await expect(modal).toContainText(/Rows count: 5, non empty cells count: 11/);
-
 });
 
 test('Locale test - pl lang', async ({ browser }) => {
