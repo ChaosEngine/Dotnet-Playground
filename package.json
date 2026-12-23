@@ -9,7 +9,7 @@
 		"@playwright/test": "^1.66.1",
 		"bun-types": "1.5.0",
 		"eslint": "^10.17.0",
-		"eslint-plugin-jsdoc": "^65.9.1",
+		"eslint-plugin-jsdoc": "^65.9.3",
 		"globals": "17.15.1"
 	},
 	"dependencies": {
