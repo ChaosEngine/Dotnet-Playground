@@ -36,7 +36,7 @@ const config = {
 	workers: process.env.CI ? undefined : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
 	reporter: [['html', { outputFolder: 'e2e/playwright-report' }]],
-	globalSetup: './e2e/global-setup',
+	// globalSetup: './e2e/global-setup',
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
@@ -58,7 +58,12 @@ const config = {
 	/* Configure projects for major browsers */
 	projects: [
 		{
+			name: 'setup',
+			testMatch: /global-setup\.js/
+		},
+		{
 			name: 'chromium',
+			dependencies: ['setup'],
 			use: {
 				...devices['Desktop Chrome'],
 

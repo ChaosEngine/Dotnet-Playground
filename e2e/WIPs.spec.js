@@ -5,7 +5,9 @@ import { Buffer } from 'buffer';
 
 test.describe.configure({ mode: 'parallel' });
 
-test.use({ storageState: './e2e/storageStates/Anonymous-storageState.json', ignoreHTTPSErrors: true });
+// test.use({ storageState: './e2e/storageStates/Anonymous-storageState.json', ignoreHTTPSErrors: true });
+// Reset storage state for this file to avoid being authenticated
+test.use({ storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors: true });
 
 test('ImportCsv - Open', async ({ page }) => {
 	await page.goto('ImportCsv');

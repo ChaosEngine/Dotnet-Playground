@@ -29,7 +29,9 @@ async function notAllowedAndRedirectToLogin(/* page */request, pageUrl) {
 
 test.describe.configure({ mode: 'parallel' });
 
-test.use({ storageState: './e2e/storageStates/Anonymous-storageState.json', ignoreHTTPSErrors: true });
+// test.use({ storageState: './e2e/storageStates/Anonymous-storageState.json', ignoreHTTPSErrors: true });
+// Reset storage state for this file to avoid being authenticated
+test.use({ storageState: { cookies: [], origins: [] }, ignoreHTTPSErrors: true });
 
 test('Home as Anonymous', async ({ page }) => {
 	await page.route("https://khdfgwsg62.ufs.sh/**", route => route.abort());//do not wait for heavy media file
@@ -55,15 +57,15 @@ test('Highscores page as Anonymous with redirect to LogIn', async ({ request }) 
 	await notAllowedAndRedirectToLogin(request, 'InkBall/Highscores');
 });
 
-/*
+
 //No use in that really
-test('NotExisting page as Anonymous with redirect to LogIn', async ({ page }) => {
-	const resp = await page.goto('InkBall/NotExisting');
+test('NotExisting page as Anonymous with redirect to LogIn', async ({ request }) => {
+	const resp = await request.get('InkBall/NotExisting', { maxRedirects: 0 });
 
 	// Expects the URL to be Home because Game page redirect if no game present.
 	await expect(resp?.status()).toBe(404);
 });
-*/
+
 
 test('Locale test - pl lang', async ({ browser }) => {
 	const page = await browser.newPage({ locale: 'pl' });
