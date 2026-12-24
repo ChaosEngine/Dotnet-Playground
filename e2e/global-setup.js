@@ -6,35 +6,40 @@ import { FixtureUsers } from './TwoUsersFixtures';
 const STORAGE_STATE_MAX_AGE_MS = 10 * (24 * 60 * 60 * 1000);
 
 async function needsFreshStorageState(baserUrlOrigin, storageStateFile) {
+	let overwriteStorageStateFileMessage = undefined;
 	try {
+		//check if storage state file exists and is not too old
 		const fileStats = await fs.stat(storageStateFile);
 		const is_storage_cookie_too_old = Date.now() - fileStats.mtimeMs > STORAGE_STATE_MAX_AGE_MS;
-		if (is_storage_cookie_too_old) {
-			console.log("Storage cookie created more than 10 days");
-			return true;
+		if (is_storage_cookie_too_old)
+			overwriteStorageStateFileMessage = "Storage cookie created more than 10 days";
+		else {
+			//read storage state file and check if it contains origins.origin and compare this with baseURL
+			const storageStateContent = await fs.readFile(storageStateFile, { encoding: 'utf-8' });
+			const storageStateJson = JSON.parse(storageStateContent);
+			const originMatchesBaseUrl = storageStateJson.origins?.some(origin => origin.origin === baserUrlOrigin);
+			if (!originMatchesBaseUrl)
+				overwriteStorageStateFileMessage = "Storage state origin does not match baseURL";
 		}
-
-		//read storage state file and check if it contains origins.origin and compare this with baseURL
-		const storageStateContent = await fs.readFile(storageStateFile, { encoding: 'utf-8' });
-		const storageStateJson = JSON.parse(storageStateContent);
-		const originMatchesBaseUrl = storageStateJson.origins?.some(origin => origin.origin === baserUrlOrigin);
-		if (!originMatchesBaseUrl) {
-			console.log("Storage state origin does not match baseURL");
-			return true;
-		}
-
-		return false;
 	} catch (error) {
 		if (error.code === 'ENOENT')
-			return true;
-		throw error;
+			overwriteStorageStateFileMessage = null;
+		else if (error instanceof SyntaxError)
+			overwriteStorageStateFileMessage = "Storage state is invalid JSON";
+		else
+			throw error;
 	}
+	if (overwriteStorageStateFileMessage !== undefined) {
+		//create or overwrite storage state file
+		await fs.writeFile(storageStateFile, '{}');
+		if (overwriteStorageStateFileMessage)
+			console.warn(overwriteStorageStateFileMessage);
+		return true;
+	}
+	return false;
 }
 
 async function signInUser(browser, storageStateFile, locale, user) {
-	//create or overwrite storage state file for the current user
-	await fs.writeFile(storageStateFile, '{}');
-
 	const page = await browser.newPage({ ignoreHTTPSErrors: true, storageState: storageStateFile, locale });
 	const context = page.context();
 
