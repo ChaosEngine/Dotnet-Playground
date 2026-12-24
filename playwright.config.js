@@ -62,18 +62,35 @@ const config = {
 			testMatch: /global-setup\.js/
 		},
 		{
-			name: 'chromium',
+			name: 'inkball-sequential',
+			testMatch: /InkBall\.spec\.js/,
+			grepInvert: /AI tests/,
 			dependencies: ['setup'],
 			use: {
 				...devices['Desktop Chrome'],
-
 				/* Pass CLI flags directly to Chromium network stack to bypass SW SSL checks */
-				launchOptions: {
-					args: [
-						'--ignore-certificate-errors',
-						'--allow-insecure-localhost'
-					]
-				}
+				launchOptions: { args: ['--ignore-certificate-errors', '--allow-insecure-localhost'] }
+			}
+		},
+		{
+			name: 'inkball-ai',
+			testMatch: /InkBall\.spec\.js/,
+			grep: /AI tests/,
+			dependencies: ['inkball-sequential'],
+			use: {
+				...devices['Desktop Chrome'],
+				/* Pass CLI flags directly to Chromium network stack to bypass SW SSL checks */
+				launchOptions: { args: ['--ignore-certificate-errors', '--allow-insecure-localhost'] }
+			}
+		},
+		{
+			name: 'other',
+			dependencies: ['setup'],
+			testIgnore: /InkBall\.spec\.js/,
+			use: {
+				...devices['Desktop Chrome'],
+				/* Pass CLI flags directly to Chromium network stack to bypass SW SSL checks */
+				launchOptions: { args: ['--ignore-certificate-errors', '--allow-insecure-localhost'] }
 			}
 		}
 		// ,{
