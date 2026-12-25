@@ -54,7 +54,7 @@
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.Twitter" Version="10.0.16" />
 		<PackageReference Include="MessagePack.SignalR" Version="4.1.2" />
 		<PackageReference Include="MessagePack" Version="4.1.2" />
-		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
 	</ItemGroup>
 
 	<Target Name="PrepublishScript" BeforeTargets="PrepareForPublish">
