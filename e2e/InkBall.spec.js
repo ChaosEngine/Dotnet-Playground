@@ -19,10 +19,6 @@ test.describe('Two-user sequential tests', () => {
 		await helper.testLoggedInAndNoGameAlert(Playwright1.page, Playwright1.userName);
 
 		await helper.testLoggedInAndNoGameAlert(Playwright2.page, Playwright2.userName);
-	});
-
-	test('Playwright1 and Playwright2 - GamesList', async ({ Playwright1/* , Playwright2  */ }) => {
-		// ... interact with Playwright1 and/or Playwright2 ...
 
 		await helper.testLoggedInGamesList(Playwright1.page);
 	});
